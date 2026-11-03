@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 480" width="800" height="480">
+  <defs>
+    <linearGradient id="bg2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060913" />
+      <stop offset="50%" stop-color="#0d1b2a" />
+      <stop offset="100%" stop-color="#050811" />
+    </linearGradient>
+    <filter id="glow2" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  <rect width="800" height="480" fill="url(#bg2)" />
+  <!-- Swarm Nodes Connection Mesh -->
+  <g opacity="0.3">
+    <line x1="220" y1="160" x2="380" y2="130" stroke="#06b6d4" stroke-width="2" stroke-dasharray="4" />
+    <line x1="380" y1="130" x2="540" y2="180" stroke="#06b6d4" stroke-width="2" stroke-dasharray="4" />
+    <line x1="220" y1="160" x2="280" y2="280" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="4" />
+    <line x1="380" y1="130" x2="430" y2="260" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="4" />
+    <line x1="280" y1="280" x2="430" y2="260" stroke="#06b6d4" stroke-width="2" stroke-dasharray="4" />
+    <line x1="430" y1="260" x2="540" y2="180" stroke="#8b5cf6" stroke-width="2" stroke-dasharray="4" />
+    <line x1="430" y1="260" x2="580" y2="290" stroke="#06b6d4" stroke-width="2" stroke-dasharray="4" />
+    <line x1="540" y1="180" x2="580" y2="290" stroke="#06b6d4" stroke-width="2" stroke-dasharray="4" />
+  </g>
+  <!-- Robot Agent Nodes -->
+  <!-- Agent 1 -->
+  <circle cx="220" cy="160" r="30" fill="#132238" stroke="#06b6d4" stroke-width="2" filter="url(#glow2)" />
+  <circle cx="220" cy="160" r="14" fill="#06b6d4" opacity="0.8" />
+  <!-- Agent 2 -->
+  <circle cx="380" cy="130" r="34" fill="#1b173d" stroke="#8b5cf6" stroke-width="2" filter="url(#glow2)" />
+  <circle cx="380" cy="130" r="16" fill="#8b5cf6" opacity="0.8" />
+  <!-- Agent 3 -->
+  <circle cx="540" cy="180" r="30" fill="#132238" stroke="#06b6d4" stroke-width="2" filter="url(#glow2)" />
+  <circle cx="540" cy="180" r="14" fill="#06b6d4" opacity="0.8" />
+  <!-- Agent 4 -->
+  <circle cx="280" cy="280" r="28" fill="#132238" stroke="#06b6d4" stroke-width="2" filter="url(#glow2)" />
+  <circle cx="280" cy="280" r="12" fill="#06b6d4" opacity="0.8" />
+  <!-- Agent 5 (Coordinator Mesh) -->
+  <circle cx="430" cy="260" r="38" fill="#1b173d" stroke="#8b5cf6" stroke-width="2.5" filter="url(#glow2)" />
+  <circle cx="430" cy="260" r="18" fill="#a78bfa" opacity="0.9" />
+  <circle cx="430" cy="260" r="48" fill="none" stroke="#8b5cf6" stroke-width="1" opacity="0.4" />
+  <!-- Agent 6 -->
+  <circle cx="580" cy="290" r="28" fill="#132238" stroke="#06b6d4" stroke-width="2" filter="url(#glow2)" />
+  <circle cx="580" cy="290" r="12" fill="#06b6d4" opacity="0.8" />
+
+  <!-- Target Detected Indicator -->
+  <g transform="translate(320, 200)">
+    <circle cx="20" cy="20" r="16" fill="#ef4444" opacity="0.2" />
+    <circle cx="20" cy="20" r="8" fill="#ef4444" />
+    <path d="M20 4 V12 M20 28 V36 M4 20 H12 M28 20 H36" stroke="#f87171" stroke-width="2" stroke-linecap="round" />
+  </g>
+
+  <!-- Title Banner -->
+  <text x="400" y="380" fill="#ffffff" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" letter-spacing="1">AUTONOMOUS SWARM ROBOTICS &amp; P2P VISION</text>
+  <text x="400" y="410" fill="#22d3ee" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="13" text-anchor="middle">Decentralized Mesh Consensus · Computer Vision Object Tracking · Dynamic Task Partitioning</text>
+</svg>

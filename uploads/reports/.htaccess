@@ -1,0 +1,6 @@
+# Secure PDF report access — served directly by Apache
+# PHP scripts cannot run here
+<FilesMatch "\.php$">
+    Order Deny,Allow
+    Deny from all
+</FilesMatch>
