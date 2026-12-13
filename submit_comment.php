@@ -23,12 +23,12 @@ $authorName  = trim($_POST['author_name'] ?? '');
 $authorEmail = trim($_POST['author_email'] ?? '');
 $commentText = trim($_POST['comment_text'] ?? '');
 
-if ($projectId <= 0 || empty($authorName) || empty($authorEmail) || empty($commentText)) {
+if ($projectId <= 0 || empty($authorName) || empty($commentText)) {
     header('Location: project.php?id=' . $projectId . '&error=missing_fields');
     exit;
 }
 
-if (!filter_var($authorEmail, FILTER_VALIDATE_EMAIL)) {
+if (!empty($authorEmail) && !filter_var($authorEmail, FILTER_VALIDATE_EMAIL)) {
     header('Location: project.php?id=' . $projectId . '&error=invalid_email');
     exit;
 }
@@ -50,9 +50,11 @@ try {
     $stmt = $pdo->prepare("INSERT INTO project_comments (project_id, author_name, author_email, comment_text, status, ip_address) VALUES (?, ?, ?, ?, 'pending', ?)");
     $stmt->execute([$projectId, $authorName, $authorEmail, $commentText, $ip]);
 
-    // Save visitor email in session for access check convenience
-    $_SESSION['visitor_email'] = $authorEmail;
-    $_SESSION['visitor_name']  = $authorName;
+    // Save visitor info in session if provided
+    if (!empty($authorEmail)) {
+        $_SESSION['visitor_email'] = $authorEmail;
+    }
+    $_SESSION['visitor_name'] = $authorName;
 
     header('Location: project.php?id=' . $projectId . '&comment_submitted=1');
     exit;

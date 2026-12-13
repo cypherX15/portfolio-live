@@ -74,7 +74,10 @@ if (isset($_GET['edit'])) {
 
     <main class="admin-main">
         <header class="topbar">
-            <h1 class="topbar-title">Technical Skills Management</h1>
+            <h1 class="topbar-title">
+                <i class="fas fa-code" style="color:var(--accent);"></i>
+                Skills
+            </h1>
             <a href="skills.php#editor" class="btn btn-primary btn-sm">+ Add Skill</a>
         </header>
 

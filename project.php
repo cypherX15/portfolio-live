@@ -31,6 +31,27 @@ $resStmt = $pdo->prepare("SELECT * FROM project_resources WHERE project_id = ? O
 $resStmt->execute([$projectId]);
 $resources = $resStmt->fetchAll();
 
+// Classify Video URL vs Live Website URL
+$rawVideoUrl  = trim($project['video_url'] ?? '');
+$isVideoEmbed = false;
+$embedUrl     = '';
+if (!empty($rawVideoUrl)) {
+    if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/', $rawVideoUrl, $matches)) {
+        $embedUrl     = 'https://www.youtube.com/embed/' . $matches[1];
+        $isVideoEmbed = true;
+    } elseif (preg_match('/vimeo\.com\/(\d+)/', $rawVideoUrl, $vMatches)) {
+        $embedUrl     = 'https://player.vimeo.com/video/' . $vMatches[1];
+        $isVideoEmbed = true;
+    } elseif (preg_match('/\.(mp4|webm|ogg)(\?.*)?$/i', $rawVideoUrl)) {
+        $embedUrl     = $rawVideoUrl;
+        $isVideoEmbed = true;
+    }
+}
+
+$liveWebsiteUrl = (!empty($project['demo_url']) && $project['demo_url'] !== '#')
+    ? trim($project['demo_url'])
+    : ((!$isVideoEmbed && !empty($rawVideoUrl) && $rawVideoUrl !== '#') ? $rawVideoUrl : '');
+
 // Access Control Logic
 $isRestricted = !empty($project['is_restricted']);
 $visitorEmail = getVisitorEmail();
@@ -54,11 +75,12 @@ $comStmt = $pdo->prepare("SELECT * FROM project_comments WHERE project_id = ? AN
 $comStmt->execute([$projectId]);
 $comments = $comStmt->fetchAll();
 
-$pageTitle = $project['title'];
+$pageTitle  = $project['title'];
+$hideNavbar = true;
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<div class="project-page-wrap">
+<div class="project-page-wrap" style="padding-top:2.25rem;">
     <!-- Back Navigation -->
     <div style="margin-bottom:2rem;">
         <a href="index.php#projects" class="btn btn-ghost btn-sm">
@@ -101,10 +123,18 @@ require_once __DIR__ . '/includes/header.php';
         </div>
     </header>
 
-    <!-- Main Hero Image / Thumbnail -->
-    <?php if (!empty($project['thumbnail'])): ?>
-        <div class="project-hero-media reveal">
-            <img src="uploads/thumbnails/<?= e($project['thumbnail']) ?>" alt="<?= e($project['title']) ?>">
+    <!-- Main Hero Image (Original Environment Image if uploaded, else Thumbnail fallback) -->
+    <?php
+    $detailHeroSrc = '';
+    if (!empty($project['hero_image'])) {
+        $detailHeroSrc = 'uploads/banners/' . e($project['hero_image']);
+    } elseif (!empty($project['thumbnail'])) {
+        $detailHeroSrc = 'uploads/thumbnails/' . e($project['thumbnail']);
+    }
+    ?>
+    <?php if (!empty($detailHeroSrc)): ?>
+        <div class="project-hero-media reveal" data-lightbox="<?= $detailHeroSrc ?>" title="Click to enlarge">
+            <img src="<?= $detailHeroSrc ?>" alt="<?= e($project['title']) ?>">
         </div>
     <?php endif; ?>
 
@@ -177,20 +207,38 @@ require_once __DIR__ . '/includes/header.php';
             <?php endif; ?>
 
             <!-- Demonstration Video -->
-            <?php if (!empty($project['video_url'])): ?>
+            <?php if (!empty($project['video_file']) || $isVideoEmbed): ?>
                 <section class="detail-block reveal">
                     <h2 class="detail-block-title"><i class="fas fa-play-circle"></i> Demonstration Video</h2>
-                    <?php if ($hasAccess): ?>
-                        <div class="video-container">
-                            <?php
-                            $vUrl = $project['video_url'];
-                            if (preg_match('/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/', $vUrl, $matches)) {
-                                echo '<iframe src="https://www.youtube.com/embed/' . e($matches[1]) . '" allowfullscreen></iframe>';
-                            } else {
-                                echo '<iframe src="' . e($vUrl) . '" allowfullscreen></iframe>';
-                            }
-                            ?>
-                        </div>
+                    <?php if ($hasAccess || isAdminLoggedIn()): ?>
+                        <?php if (!empty($project['video_file'])): ?>
+                            <div class="video-container">
+                                <video controls controlsList="nodownload" preload="metadata" playsinline>
+                                    <source src="stream_video.php?project_id=<?= (int)$project['id'] ?>" type="video/mp4">
+                                    Your browser does not support HTML5 video playback.
+                                </video>
+                            </div>
+                            <div class="video-expand-bar">
+                                <button type="button" class="btn btn-ghost btn-sm"
+                                        data-video-expand="stream_video.php?project_id=<?= (int)$project['id'] ?>"
+                                        data-video-type="mp4">
+                                    <i class="fas fa-expand"></i> Expand Video
+                                </button>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if ($isVideoEmbed): ?>
+                            <div class="video-container" <?= !empty($project['video_file']) ? 'style="margin-top:1.25rem;"' : '' ?>>
+                                <iframe src="<?= e($embedUrl) ?>" allowfullscreen></iframe>
+                            </div>
+                            <div class="video-expand-bar">
+                                <button type="button" class="btn btn-ghost btn-sm"
+                                        data-video-expand="<?= e($embedUrl) ?>"
+                                        data-video-type="iframe">
+                                    <i class="fas fa-expand"></i> Expand Video
+                                </button>
+                            </div>
+                        <?php endif; ?>
                     <?php else: ?>
                         <div class="restricted-box">
                             <i class="fas fa-lock restricted-lock-icon"></i>
@@ -238,14 +286,14 @@ require_once __DIR__ . '/includes/header.php';
             <div class="project-side-card reveal">
                 <h3 class="side-card-title">Project Links</h3>
                 <div class="side-links-stack">
-                    <?php if (!empty($project['demo_url']) && $project['demo_url'] !== '#'): ?>
+                    <?php if (!empty($liveWebsiteUrl)): ?>
                         <?php if ($hasAccess): ?>
-                            <a href="<?= e($project['demo_url']) ?>" target="_blank" rel="noopener" class="btn btn-primary btn-full">
-                                <i class="fas fa-external-link-alt"></i> Live Website
+                            <a href="<?= e($liveWebsiteUrl) ?>" target="_blank" rel="noopener" class="btn btn-primary btn-full">
+                                <i class="fas fa-external-link-alt"></i> Open Website
                             </a>
                         <?php else: ?>
                             <button class="btn btn-ghost btn-full" disabled style="opacity:0.6;">
-                                <i class="fas fa-lock"></i> Live Demo (Restricted)
+                                <i class="fas fa-lock"></i> Website (Restricted)
                             </button>
                         <?php endif; ?>
                     <?php endif; ?>
@@ -307,26 +355,19 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 
     <!-- ===================================================================== -->
-    <!-- PROJECT-SPECIFIC COMMENTS SECTION                                      -->
-    <!-- Only comments for this particular project ID are displayed/stored.     -->
+    <!-- PROJECT-SPECIFIC COMMENTS SECTION (Compact)                           -->
     <!-- ===================================================================== -->
     <section class="project-comments-section reveal">
         <div class="comments-header">
-            <h2 style="font-size:1.5rem;font-weight:700;color:#fff;">
-                <i class="fas fa-comments" style="color:var(--primary-light);"></i> Project Discussion &amp; Feedback
+            <h2 style="font-size:1.15rem;font-weight:700;color:#fff;margin:0;">
+                <i class="fas fa-comments" style="color:var(--primary-light);margin-right:0.35rem;"></i>
+                Comments (<?= count($comments) ?>)
             </h2>
-            <p style="color:var(--text-secondary);font-size:0.9rem;margin-top:0.25rem;">
-                Comments and feedback specifically regarding <em><?= e($project['title']) ?></em>.
-            </p>
         </div>
 
         <!-- Approved Comments Stream -->
-        <div class="comments-stream">
-            <?php if (empty($comments)): ?>
-                <div class="no-comments-box">
-                    <p>No comments posted on this project yet. Share your thoughts below!</p>
-                </div>
-            <?php else: ?>
+        <?php if (!empty($comments)): ?>
+            <div class="comments-stream">
                 <?php foreach ($comments as $c): ?>
                     <article class="comment-item">
                         <div class="comment-author-badge">
@@ -343,42 +384,31 @@ require_once __DIR__ . '/includes/header.php';
                         </div>
                     </article>
                 <?php endforeach; ?>
-            <?php endif; ?>
-        </div>
+            </div>
+        <?php endif; ?>
 
-        <!-- Add Project Comment Form -->
+        <!-- Compact Add Comment Form -->
         <div class="comment-form-card">
-            <h3 style="font-size:1.15rem;font-weight:700;color:#fff;margin-bottom:0.5rem;">Leave a Comment</h3>
-            <p style="color:var(--text-secondary);font-size:0.85rem;margin-bottom:1.5rem;">
-                All comments are reviewed by the administrator before being published publicly.
-            </p>
-
             <form action="submit_comment.php" method="POST">
                 <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
                 <input type="hidden" name="project_id" value="<?= $project['id'] ?>">
 
-                <div class="form-row">
-                    <div class="form-group">
-                        <label class="form-label" for="comm_author">Your Name *</label>
-                        <input type="text" id="comm_author" name="author_name" class="form-control"
-                               placeholder="e.g. Recruiter / Peer Engineer" required>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="comm_email">Email Address * (Never displayed publicly)</label>
-                        <input type="email" id="comm_email" name="author_email" class="form-control"
-                               placeholder="e.g. name@organization.com" required>
-                    </div>
+                <div class="form-group" style="margin-bottom:0.75rem;">
+                    <input type="text" id="comm_author" name="author_name" class="form-control"
+                           placeholder="Your name *" required>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="comm_text">Comment *</label>
-                    <textarea id="comm_text" name="comment_text" class="form-control" rows="4"
-                              placeholder="Write your feedback, question, or technical comment about this project..." required></textarea>
+                <div class="form-group" style="margin-bottom:0.85rem;">
+                    <textarea id="comm_text" name="comment_text" class="form-control" rows="2"
+                              placeholder="Write a comment about this project..." required></textarea>
                 </div>
 
-                <button type="submit" class="btn btn-primary">
-                    <i class="fas fa-paper-plane"></i> Submit Comment
-                </button>
+                <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;">
+                    <span style="font-size:0.76rem;color:var(--text-muted);">Comments are reviewed before publishing.</span>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="fas fa-paper-plane"></i> Post Comment
+                    </button>
+                </div>
             </form>
         </div>
     </section>

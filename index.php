@@ -72,11 +72,6 @@ require_once __DIR__ . '/includes/header.php';
 <section id="home" class="hero-section">
     <div class="hero-grid">
         <div class="hero-content">
-            <div class="hero-greeting reveal">
-                <span class="greeting-dot"></span>
-                <span>Available for Engineering Roles &amp; Collaborations</span>
-            </div>
-
             <h1 class="hero-title reveal reveal-delay-1">
                 Anila S
             </h1>
@@ -108,22 +103,15 @@ require_once __DIR__ . '/includes/header.php';
                         <span class="dot-red"></span>
                         <span class="dot-yellow"></span>
                         <span class="dot-green"></span>
-                        <span class="abstract-file">anila_core.sys</span>
+                        <span class="abstract-file">developer.js</span>
                     </div>
-                    <div class="code-preview">
-<span class="code-comment">// Distributed &amp; Algorithmic Engineering</span>
-<span class="code-keyword">class</span> <span class="code-entity">SoftwareEngineer</span> {
-  <span class="code-prop">name</span> = <span class="code-string">"Anila S"</span>;
-  <span class="code-prop">focus</span> = [
-    <span class="code-string">"Systems Architecture"</span>,
-    <span class="code-string">"Data Compression"</span>,
-    <span class="code-string">"Swarm Robotics"</span>
-  ];
-  <span class="code-fn">execute</span>() {
-    <span class="code-keyword">return</span> <span class="code-string">"Building innovative solutions"</span>;
-  }
-}
-                    </div>
+                    <div class="code-preview"><span class="code-comment">// Engineering ideas into reality</span>
+<span class="code-keyword">const</span> <span class="code-entity">developer</span> = {
+    <span class="code-prop">name</span>: <span class="code-string">"Anila S"</span>,
+    <span class="code-prop">focus</span>: [<span class="code-string">"Software Engineering"</span>, <span class="code-string">"System Design"</span>, <span class="code-string">"Problem Solving"</span>],
+    <span class="code-prop">approach</span>: <span class="code-string">"Precision &amp; Innovation"</span>,
+    <span class="code-prop">goal</span>: <span class="code-string">"Build with purpose"</span>
+};</div>
                 </div>
             </div>
         </div>
@@ -133,7 +121,7 @@ require_once __DIR__ . '/includes/header.php';
 <div class="section-divider"></div>
 
 <!-- ========================================================================= -->
-<!-- 2. ABOUT & COMPACT EDUCATION (Extremely Minimal, Editorial Layout)        -->
+<!-- 2. ABOUT SECTION (Minimal, Editorial Layout)                              -->
 <!-- ========================================================================= -->
 <section id="about" class="section">
     <div class="section-header">
@@ -141,8 +129,8 @@ require_once __DIR__ . '/includes/header.php';
         <h2 class="section-title reveal">About Me</h2>
     </div>
 
-    <div class="about-grid">
-        <div class="about-lead reveal">
+    <div class="about-editorial reveal">
+        <div class="about-lead">
             <?php
             $bioText = !empty($profile['bio']) ? $profile['bio'] : "I am an Information Technology Engineer with a focus on writing clean, high-performance software and exploring practical distributed technologies.\n\nMy work spans low-level algorithm optimization like token-based document compression, autonomous multi-agent robotics coordination, and modern web application development.";
             $paragraphs = preg_split('/\r\n\r\n|\n\n|\r\r/', trim($bioText));
@@ -168,30 +156,43 @@ require_once __DIR__ . '/includes/header.php';
                 </a>
             </div>
         </div>
+    </div>
+</section>
 
-        <div class="about-education reveal reveal-delay-1">
-            <h3 style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin-bottom:1.5rem;display:flex;align-items:center;gap:0.6rem;">
-                <i class="fas fa-graduation-cap" style="color:var(--primary-light);"></i> Education
-            </h3>
+<div class="section-divider"></div>
 
-            <div class="education-compact-list">
-                <?php foreach ($education as $edu): ?>
-                    <div class="edu-card">
-                        <div class="edu-degree"><?= e($edu['degree']) ?></div>
-                        <div class="edu-school"><?= e($edu['institution']) ?></div>
-                        <div class="edu-meta">
-                            <span><i class="fas fa-map-marker-alt" style="font-size:0.75rem;"></i> <?= e($edu['location'] ?? 'Palakkad, Kerala') ?></span>
-                            <span>&bull;</span>
-                            <span><?= e($edu['completion_date']) ?></span>
-                            <?php if (!empty($edu['score'])): ?>
-                                <span>&bull;</span>
-                                <span class="edu-badge"><?= e($edu['score']) ?></span>
-                            <?php endif; ?>
-                        </div>
+<!-- ========================================================================= -->
+<!-- 2B. EDUCATION SECTION (Dedicated, Clean Grid)                             -->
+<!-- ========================================================================= -->
+<section id="education" class="section">
+    <div class="section-header">
+        <div class="section-tag">Academic</div>
+        <h2 class="section-title reveal">Education</h2>
+        <p class="section-subtitle reveal">
+            Academic foundation in Information Technology and computer systems.
+        </p>
+    </div>
+
+    <div class="education-grid reveal">
+        <?php foreach ($education as $edu): ?>
+            <div class="edu-card">
+                <div class="edu-card-top">
+                    <div class="edu-icon-box">
+                        <i class="fas fa-graduation-cap"></i>
                     </div>
-                <?php endforeach; ?>
+                    <?php if (!empty($edu['score'])): ?>
+                        <span class="edu-score-pill"><?= e($edu['score']) ?></span>
+                    <?php endif; ?>
+                </div>
+                <div class="edu-degree"><?= e($edu['degree']) ?></div>
+                <div class="edu-school"><?= e($edu['institution']) ?></div>
+                <div class="edu-meta">
+                    <span><i class="fas fa-map-marker-alt" style="font-size:0.75rem;"></i> <?= e($edu['location'] ?? 'Palakkad, Kerala') ?></span>
+                    <span>&bull;</span>
+                    <span><?= e($edu['completion_date']) ?></span>
+                </div>
             </div>
-        </div>
+        <?php endforeach; ?>
     </div>
 </section>
 
@@ -202,10 +203,10 @@ require_once __DIR__ . '/includes/header.php';
 <!-- ========================================================================= -->
 <section id="projects" class="section">
     <div class="section-header">
-        <div class="section-tag">Featured Work</div>
+        <div class="section-tag">Selected Work</div>
         <h2 class="section-title reveal">Projects &amp; Systems</h2>
         <p class="section-subtitle reveal">
-            Real software systems, algorithms, and technical engineering implementations.
+            Engineered software solutions, distributed systems, and practical applications.
         </p>
     </div>
 
@@ -264,16 +265,22 @@ require_once __DIR__ . '/includes/header.php';
                             <span>View Project</span> <i class="fas fa-arrow-right" style="font-size:0.8rem;"></i>
                         </a>
 
-                        <?php if (!empty($project['github_url'])): ?>
-                            <a href="<?= e($project['github_url']) ?>" target="_blank" rel="noopener" class="btn btn-ghost" title="Source Code">
-                                <i class="fab fa-github"></i> GitHub
+                        <?php if ($isRestricted): ?>
+                            <a href="request_access.php?project_id=<?= $project['id'] ?>" class="btn btn-outline" title="Request Access">
+                                <i class="fas fa-key"></i> Request Access
                             </a>
-                        <?php endif; ?>
+                        <?php else: ?>
+                            <?php if (!empty($project['demo_url']) && $project['demo_url'] !== '#'): ?>
+                                <a href="<?= e($project['demo_url']) ?>" target="_blank" rel="noopener" class="btn btn-outline" title="Open Website">
+                                    <i class="fas fa-external-link-alt"></i> Open Website
+                                </a>
+                            <?php endif; ?>
 
-                        <?php if (!empty($project['demo_url']) && $project['demo_url'] !== '#'): ?>
-                            <a href="<?= e($project['demo_url']) ?>" target="_blank" rel="noopener" class="btn btn-outline" title="Live Preview">
-                                <i class="fas fa-external-link-alt"></i> Live Demo
-                            </a>
+                            <?php if (!empty($project['github_url'])): ?>
+                                <a href="<?= e($project['github_url']) ?>" target="_blank" rel="noopener" class="btn btn-ghost" title="Source Code">
+                                    <i class="fab fa-github"></i> GitHub
+                                </a>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -289,10 +296,10 @@ require_once __DIR__ . '/includes/header.php';
 <!-- ========================================================================= -->
 <section id="skills" class="section">
     <div class="section-header">
-        <div class="section-tag">Competencies</div>
+        <div class="section-tag">Tech Stack</div>
         <h2 class="section-title reveal">Technical Skills</h2>
         <p class="section-subtitle reveal">
-            Core technologies and tools applied across software and systems engineering.
+            Languages, frameworks, and tools used to design and build reliable software.
         </p>
     </div>
 
@@ -330,8 +337,11 @@ require_once __DIR__ . '/includes/header.php';
 <?php if (!empty($certifications)): ?>
 <section id="certifications" class="section" style="padding-top:5rem;padding-bottom:5rem;">
     <div class="section-header">
-        <div class="section-tag">Recognition</div>
+        <div class="section-tag">Credentials &amp; Honors</div>
         <h2 class="section-title reveal">Certifications &amp; Achievements</h2>
+        <p class="section-subtitle reveal">
+            Verified technical certifications, community initiatives, and athletic honors.
+        </p>
     </div>
 
     <?php
@@ -387,28 +397,24 @@ require_once __DIR__ . '/includes/header.php';
 <!-- ========================================================================= -->
 <section id="contact" class="section">
     <div class="section-header">
-        <div class="section-tag">Inquiries</div>
+        <div class="section-tag">Get in Touch</div>
         <h2 class="section-title reveal">Let's Build Something Great Together</h2>
         <p class="section-subtitle reveal">
-            Have an engineering role, collaborative project, or technical question? Send a message directly.
+            Open to software engineering opportunities, technical collaborations, and project inquiries.
         </p>
     </div>
 
     <div class="contact-minimal-wrap reveal">
-        <!-- Direct Links Strip -->
+        <!-- Compact Direct Links -->
         <div class="contact-direct-strip">
-            <a href="mailto:<?= e($profile['email']) ?>" class="contact-strip-item">
+            <a href="mailto:<?= e($profile['email']) ?>" class="contact-strip-item" title="<?= e($profile['email']) ?>">
                 <i class="fas fa-envelope"></i>
-                <span><?= e($profile['email']) ?></span>
+                <span>Email</span>
             </a>
-            <a href="<?= e($profile['github']) ?>" target="_blank" rel="noopener" class="contact-strip-item">
+            <a href="<?= e($profile['github']) ?>" target="_blank" rel="noopener" class="contact-strip-item" title="GitHub Profile">
                 <i class="fab fa-github"></i>
-                <span>github.com/cypherX15</span>
+                <span>GitHub</span>
             </a>
-            <span class="contact-strip-item">
-                <i class="fas fa-map-marker-alt"></i>
-                <span><?= e($profile['location'] ?? 'Palakkad, Kerala, India') ?></span>
-            </span>
         </div>
 
         <!-- Clean Contact Form -->
@@ -418,27 +424,27 @@ require_once __DIR__ . '/includes/header.php';
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label" for="msg_name">Your Name *</label>
+                        <label class="form-label" for="msg_name">Name *</label>
                         <input type="text" id="msg_name" name="name" class="form-control"
-                               placeholder="e.g. Recruiter / Collaborator" required>
+                               placeholder="Your name" required>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="msg_email">Your Email *</label>
+                        <label class="form-label" for="msg_email">Email *</label>
                         <input type="email" id="msg_email" name="email" class="form-control"
-                               placeholder="e.g. name@company.com" required>
+                               placeholder="you@example.com" required>
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="msg_subject">Subject *</label>
                     <input type="text" id="msg_subject" name="subject" class="form-control"
-                           placeholder="Project Collaboration / Career Opportunity" required>
+                           placeholder="Collaboration or inquiry subject" required>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="msg_body">Message *</label>
-                    <textarea id="msg_body" name="message" class="form-control" rows="5"
-                              placeholder="Hello Anila, I reviewed your work on distributed systems..." required></textarea>
+                    <textarea id="msg_body" name="message" class="form-control" rows="3"
+                              placeholder="Write your message..." required></textarea>
                 </div>
 
                 <button type="submit" class="btn btn-primary btn-full">

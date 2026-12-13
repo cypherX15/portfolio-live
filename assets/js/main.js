@@ -74,8 +74,62 @@ document.addEventListener('DOMContentLoaded', () => {
             if (e.target === lightbox) closeLightbox();
         });
     }
+
+    /* ── 3B. Video Expand Modal ──────────────────────────────────────────── */
+    const videoLightbox        = document.getElementById('videoLightbox');
+    const videoLightboxContent = document.getElementById('videoLightboxContent');
+    const videoLightboxClose   = document.getElementById('videoLightboxClose');
+
+    document.querySelectorAll('[data-video-expand]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const type = btn.getAttribute('data-video-type') || 'mp4';
+            const src  = btn.getAttribute('data-video-expand');
+            if (!src || !videoLightbox || !videoLightboxContent) return;
+
+            if (type === 'mp4') {
+                const v = document.createElement('video');
+                v.controls = true;
+                v.autoplay = true;
+                v.playsInline = true;
+                v.setAttribute('controlsList', 'nodownload');
+                const s = document.createElement('source');
+                s.src = src;
+                s.type = 'video/mp4';
+                v.appendChild(s);
+                videoLightboxContent.innerHTML = '';
+                videoLightboxContent.appendChild(v);
+            } else {
+                const ifr = document.createElement('iframe');
+                ifr.src = src;
+                ifr.allowFullscreen = true;
+                videoLightboxContent.innerHTML = '';
+                videoLightboxContent.appendChild(ifr);
+            }
+            videoLightbox.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        });
+    });
+
+    function closeVideoLightbox() {
+        if (videoLightbox) {
+            videoLightbox.classList.remove('active');
+            if (videoLightboxContent) videoLightboxContent.innerHTML = '';
+            document.body.style.overflow = '';
+        }
+    }
+
+    if (videoLightboxClose) videoLightboxClose.addEventListener('click', closeVideoLightbox);
+    if (videoLightbox) {
+        videoLightbox.addEventListener('click', (e) => {
+            if (e.target === videoLightbox) closeVideoLightbox();
+        });
+    }
+
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'Escape') {
+            closeLightbox();
+            closeVideoLightbox();
+        }
     });
 
     /* ── 4. Auto-dismiss Notification Alerts ────────────────────────────── */

@@ -52,7 +52,7 @@ $approvedCount = count(array_filter($requests, fn($r) => $r['status'] === 'appro
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Access Requests · Admin</title>
-    <link rel="stylesheet" href="../assets/css/admin.css">
+    <link rel="stylesheet" href="../assets/css/admin.css?v=<?= @filemtime(__DIR__ . '/../assets/css/admin.css') ?: time() ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" referrerpolicy="no-referrer">
 </head>
 <body>
@@ -60,13 +60,12 @@ $approvedCount = count(array_filter($requests, fn($r) => $r['status'] === 'appro
 
     <main class="admin-main">
         <header class="topbar">
-            <h1 class="topbar-title">Project Access Requests</h1>
-            <div style="display:flex;align-items:center;gap:1rem;">
-                <span style="color:var(--warning);font-weight:600;font-size:0.9rem;">
-                    <?= $pendingCount ?> Pending Requests
-                </span>
-            </div>
+            <h1 class="topbar-title">Access Requests</h1>
+            <span style="color:var(--warning);font-weight:600;font-size:0.88rem;">
+                <?= $pendingCount ?> Pending
+            </span>
         </header>
+        <?php require_once __DIR__ . '/interactions_nav.php'; ?>
 
         <div class="admin-content">
             <?php if (!empty($actionMsg)): ?>

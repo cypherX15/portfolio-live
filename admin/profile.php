@@ -112,11 +112,11 @@ if (empty($profile['bio'])) {
     <main class="admin-main">
         <header class="topbar">
             <h1 class="topbar-title">
-                <i class="fas fa-user-circle" style="color:var(--accent);"></i>
-                Profile &amp; About Me Editor
+                <i class="fas fa-user" style="color:var(--accent);"></i>
+                Profile
             </h1>
             <a href="../index.php#about" target="_blank" class="btn btn-secondary btn-sm">
-                <i class="fas fa-external-link-alt"></i> View on Site
+                <i class="fas fa-external-link-alt"></i> View Site
             </a>
         </header>
 
@@ -135,10 +135,10 @@ if (empty($profile['bio'])) {
             <form method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
 
-                <!-- 1. Identity & Hero Panel -->
+                <!-- 1. Identity Panel -->
                 <div class="panel">
                     <div class="panel-header">
-                        <span class="panel-title"><i class="fas fa-id-card" style="color:var(--accent);margin-right:0.5rem;"></i> Identity &amp; Hero Headline</span>
+                        <span class="panel-title"><i class="fas fa-id-card" style="color:var(--accent);margin-right:0.5rem;"></i> Identity</span>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
@@ -147,64 +147,58 @@ if (empty($profile['bio'])) {
                                 value="<?= e($profile['full_name'] ?? '') ?>" placeholder="Anila S">
                         </div>
                         <div class="form-group">
-                            <label for="title">Professional Title *</label>
+                            <label for="title">Title *</label>
                             <input type="text" id="title" name="title" class="form-control" required
-                                value="<?= e($profile['title'] ?? '') ?>" placeholder="Information Technology Engineer & Developer">
+                                value="<?= e($profile['title'] ?? '') ?>" placeholder="Information Technology Engineer">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label for="headline">Hero Headline</label>
+                        <label for="headline">Headline</label>
                         <input type="text" id="headline" name="headline" class="form-control"
                             value="<?= e($profile['headline'] ?? '') ?>"
-                            placeholder="Curious minds create. Ideas evolve. Technology transforms.">
-                        <p class="form-hint">Displayed in large bold text on the homepage hero section.</p>
+                            placeholder="Hero headline">
                     </div>
                     <div class="form-group">
-                        <label for="short_bio">Hero Subtitle / Tagline</label>
+                        <label for="short_bio">Tagline</label>
                         <textarea id="short_bio" name="short_bio" class="form-control" rows="2"
-                            placeholder="Short 1-2 sentence tagline under the hero headline."><?= e($profile['short_bio'] ?? '') ?></textarea>
-                        <p class="form-hint">Displayed right beneath the hero headline.</p>
+                            placeholder="Short hero introduction"><?= e($profile['short_bio'] ?? '') ?></textarea>
                     </div>
                 </div>
 
-                <!-- 2. About Me Section Content Panel (NEW FEATURE) -->
+                <!-- 2. About Section -->
                 <div class="panel">
                     <div class="panel-header">
-                        <span class="panel-title"><i class="fas fa-address-card" style="color:var(--warning);margin-right:0.5rem;"></i> "About Me" Section Content</span>
-                        <span style="font-size:0.8rem;color:var(--text-muted);">Appears under the "Background &bull; About Me" section on the homepage</span>
+                        <span class="panel-title"><i class="fas fa-address-card" style="color:var(--warning);margin-right:0.5rem;"></i> About</span>
                     </div>
                     <div class="form-group">
-                        <label for="bio">About Me Description *</label>
-                        <textarea id="bio" name="bio" class="form-control" rows="6" style="line-height:1.6;font-size:0.95rem;"
-                            placeholder="Enter the text for your About Me section. You can separate paragraphs with a blank line."><?= e($profile['bio'] ?? '') ?></textarea>
-                        <p class="form-hint">
-                            <i class="fas fa-info-circle"></i> Separate paragraphs with an empty line. It will format automatically into elegant editorial paragraphs on the homepage.
-                        </p>
+                        <label for="bio">Biography *</label>
+                        <textarea id="bio" name="bio" class="form-control" rows="5" style="line-height:1.6;font-size:0.95rem;"
+                            placeholder="Separate paragraphs with a blank line"><?= e($profile['bio'] ?? '') ?></textarea>
                     </div>
                 </div>
 
-                <!-- 3. Contact & Social Links Panel -->
+                <!-- 3. Contact & Links -->
                 <div class="panel">
                     <div class="panel-header">
-                        <span class="panel-title"><i class="fas fa-address-book" style="color:var(--cyan);margin-right:0.5rem;"></i> Contact &amp; Links</span>
+                        <span class="panel-title"><i class="fas fa-address-book" style="color:var(--cyan);margin-right:0.5rem;"></i> Contact</span>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="email">Email Address</label>
+                            <label for="email">Email</label>
                             <input type="email" id="email" name="email" class="form-control"
                                 value="<?= e($profile['email'] ?? '') ?>" placeholder="you@example.com">
                         </div>
                         <div class="form-group">
-                            <label for="phone">Phone Number (Optional)</label>
+                            <label for="phone">Phone</label>
                             <input type="text" id="phone" name="phone" class="form-control"
                                 value="<?= e($profile['phone'] ?? '') ?>" placeholder="+91 99615 42447">
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="github">GitHub Profile URL</label>
+                            <label for="github">GitHub URL</label>
                             <input type="url" id="github" name="github" class="form-control"
-                                value="<?= e($profile['github'] ?? '') ?>" placeholder="https://github.com/cypherX15">
+                                value="<?= e($profile['github'] ?? '') ?>" placeholder="https://github.com/username">
                         </div>
                         <div class="form-group">
                             <label for="location">Location</label>
@@ -217,7 +211,7 @@ if (empty($profile['bio'])) {
                 <!-- 4. Resume Panel -->
                 <div class="panel">
                     <div class="panel-header">
-                        <span class="panel-title"><i class="fas fa-file-pdf" style="color:var(--danger);margin-right:0.5rem;"></i> Resume / CV</span>
+                        <span class="panel-title"><i class="fas fa-file-pdf" style="color:var(--danger);margin-right:0.5rem;"></i> Resume</span>
                     </div>
                     <?php if (!empty($profile['resume_path'])): ?>
                         <?php 
@@ -227,21 +221,21 @@ if (empty($profile['bio'])) {
                         ?>
                         <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:1rem;">
                             <i class="fas fa-file-pdf" style="color:var(--danger);font-size:1.2rem;"></i>
-                            <span style="font-size:0.9rem;">Current resume: <strong><?= e($profile['resume_path']) ?></strong></span>
+                            <span style="font-size:0.9rem;"><strong><?= e($profile['resume_path']) ?></strong></span>
                             <a href="<?= $resumeHref ?>" target="_blank" class="btn btn-secondary btn-sm" style="margin-left:auto;">
-                                <i class="fas fa-eye"></i> View Current
+                                <i class="fas fa-eye"></i> View
                             </a>
                         </div>
                     <?php endif; ?>
                     <div class="form-group">
-                        <label for="resume">Upload New Resume (PDF / DOC)</label>
+                        <label for="resume">Upload Resume</label>
                         <input type="file" id="resume" name="resume" class="form-control" accept=".pdf,.doc,.docx">
-                        <p class="form-hint">Leave blank to retain current file. Max size 10MB.</p>
+                        <p class="form-hint">PDF or DOC · Max 10MB</p>
                     </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary" style="font-size:1rem;padding:0.8rem 2.2rem;">
-                    <i class="fas fa-save"></i> Save Profile &amp; About Me Changes
+                    <i class="fas fa-save"></i> Save Changes
                 </button>
             </form>
         </div>

@@ -175,7 +175,7 @@ $stats = $pdo->query("SELECT type, COUNT(*) as cnt FROM certifications_achieveme
         <header class="topbar">
             <h1 class="topbar-title">
                 <i class="fas fa-award" style="color:var(--warning);"></i>
-                Certifications, Achievements &amp; Sports
+                Achievements
             </h1>
             <a href="certifications.php#editor" class="btn btn-primary btn-sm">+ Add Record</a>
         </header>
@@ -296,7 +296,7 @@ $stats = $pdo->query("SELECT type, COUNT(*) as cnt FROM certifications_achieveme
                         <?php endif; ?>
 
                         <input type="file" id="document_file" name="document_file" class="form-control" accept=".pdf,image/*">
-                        <p class="form-hint">Upload proof certificate, medal photo, or official report (Max 12MB). Leave blank to keep existing file.</p>
+                        <p class="form-hint">PDF, PNG, or JPG · Max 12MB</p>
                     </div>
 
                     <div class="form-group" style="max-width:200px;">

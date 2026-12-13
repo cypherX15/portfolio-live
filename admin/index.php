@@ -59,13 +59,10 @@ $recentMessages = $pdo->query("
 
     <main class="admin-main">
         <header class="topbar">
-            <h1 class="topbar-title">Dashboard Overview</h1>
+            <h1 class="topbar-title">Dashboard</h1>
             <div class="topbar-right">
-                <span style="color:var(--text-muted);font-size:0.9rem;">
-                    Logged in as <strong><?= e($_SESSION['admin_name'] ?? 'Admin') ?></strong>
-                </span>
                 <a href="../index.php" target="_blank" class="btn btn-outline btn-sm">
-                    <i class="fas fa-external-link-alt"></i> View Public Site
+                    <i class="fas fa-external-link-alt"></i> View Site
                 </a>
             </div>
         </header>

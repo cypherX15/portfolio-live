@@ -12,24 +12,26 @@ $assetBase       = isset($assetBase) ? $assetBase : '';
     <meta name="description" content="Portfolio of Anila S - Information Technology Engineer & Developer.">
     <meta name="theme-color" content="#8b5cf6">
     <title><?= isset($pageTitle) ? e($pageTitle) . ' · ' : '' ?>Anila S</title>
-    <link rel="stylesheet" href="<?= $assetBase ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?= $assetBase ?>assets/css/style.css?v=<?= @filemtime(__DIR__ . '/../assets/css/style.css') ?: time() ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" referrerpolicy="no-referrer">
 </head>
 <body>
-    <!-- Lightbox overlay for project screenshots -->
+    <!-- Lightbox overlay for project screenshots & detail image -->
     <div class="lightbox-overlay" id="lightbox">
         <button class="lightbox-close" id="lightboxClose" title="Close">&times;</button>
-        <img src="" alt="Screenshot" class="lightbox-img" id="lightboxImg">
+        <img src="" alt="Preview" class="lightbox-img" id="lightboxImg">
     </div>
 
+    <!-- Lightbox overlay for expanded demonstration video -->
+    <div class="lightbox-overlay" id="videoLightbox">
+        <button class="lightbox-close" id="videoLightboxClose" title="Close">&times;</button>
+        <div class="lightbox-video-wrap" id="videoLightboxContent"></div>
+    </div>
+
+    <?php if (empty($hideNavbar)): ?>
     <!-- Minimal Modern Navigation Bar -->
     <header class="navbar" id="mainNav">
         <div class="nav-container">
-            <a href="<?= $assetBase ?>index.php" class="brand-logo">
-                <span class="brand-badge"></span>
-                <span>Anila S</span>
-            </a>
-
             <nav>
                 <ul class="nav-links" id="navLinks">
                     <li><a href="<?= $assetBase ?>index.php#home">Home</a></li>
@@ -58,3 +60,4 @@ $assetBase       = isset($assetBase) ? $assetBase : '';
             </div>
         </div>
     </header>
+    <?php endif; ?>

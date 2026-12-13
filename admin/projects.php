@@ -13,6 +13,24 @@ $pdo = getDBConnection();
 $actionMsg   = '';
 $actionError = '';
 
+// Convert php.ini size string (e.g. "40M") to bytes
+function iniSizeToBytes(string $size): int {
+    $unit = strtolower(substr(trim($size), -1));
+    $val  = (int)$size;
+    return match ($unit) {
+        'g' => $val * 1024 * 1024 * 1024,
+        'm' => $val * 1024 * 1024,
+        'k' => $val * 1024,
+        default => $val,
+    };
+}
+
+$maxUploadBytes = min(
+    iniSizeToBytes((string)ini_get('upload_max_filesize')),
+    iniSizeToBytes((string)ini_get('post_max_size'))
+);
+$maxVideoMB = max(1, (int)floor($maxUploadBytes / (1024 * 1024)));
+
 // Helper for secure file uploads
 function handleUpload(string $fieldName, string $uploadDir, array $allowedExtensions, int $maxSizeMB = 10): ?string {
     if (!isset($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
@@ -44,9 +62,56 @@ function handleUpload(string $fieldName, string $uploadDir, array $allowedExtens
     return $filename;
 }
 
+// Helper for secure MP4 video uploads validated against hosting limits
+function handleVideoUpload(string $fieldName, int $maxBytes): ?string {
+    if (!isset($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    $err = $_FILES[$fieldName]['error'];
+    if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+        $maxMB = (int)floor($maxBytes / (1024 * 1024));
+        throw new RuntimeException("Video file exceeds the server upload limit of {$maxMB}MB.");
+    }
+    if ($err !== UPLOAD_ERR_OK) {
+        throw new RuntimeException("Video upload failed with error code {$err}.");
+    }
+
+    $file = $_FILES[$fieldName];
+    $ext  = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+    if ($ext !== 'mp4') {
+        throw new RuntimeException("Only MP4 video files (.mp4) are allowed.");
+    }
+    if ($file['size'] <= 0 || $file['size'] > $maxBytes) {
+        $maxMB = (int)floor($maxBytes / (1024 * 1024));
+        throw new RuntimeException("Video file exceeds maximum allowed size of {$maxMB}MB.");
+    }
+
+    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+    $mime  = $finfo ? finfo_file($finfo, $file['tmp_name']) : '';
+    if ($finfo) finfo_close($finfo);
+
+    $allowedMimes = ['video/mp4', 'video/x-m4v', 'application/mp4'];
+    if (!in_array($mime, $allowedMimes, true)) {
+        throw new RuntimeException("Invalid video MIME type ({$mime}). Please upload a valid MP4 file.");
+    }
+
+    $targetDir = __DIR__ . '/../uploads/videos/';
+    if (!is_dir($targetDir)) {
+        mkdir($targetDir, 0755, true);
+    }
+
+    $filename = uniqid('vid_', true) . '.mp4';
+    if (!move_uploaded_file($file['tmp_name'], $targetDir . $filename)) {
+        throw new RuntimeException("Failed to save uploaded video file.");
+    }
+    return $filename;
+}
+
 // Handle Form Submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
+    if (empty($_POST) && !empty($_SERVER['CONTENT_LENGTH']) && (int)$_SERVER['CONTENT_LENGTH'] > $maxUploadBytes) {
+        $actionError = "Uploaded request exceeds server limit of {$maxVideoMB}MB. Please choose a smaller video.";
+    } elseif (!verifyCsrfToken($_POST['csrf_token'] ?? '')) {
         $actionError = 'Security token invalid. Please refresh.';
     } else {
         $action = $_POST['action'] ?? '';
@@ -91,29 +156,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 try {
                     $thumbnail  = handleUpload('thumbnail', 'thumbnails', ['jpg','jpeg','png','webp','gif','svg'], 8);
+                    $hero_image = handleUpload('hero_image', 'banners', ['jpg','jpeg','png','webp','gif','svg'], 12);
                     $report_pdf = handleUpload('report_pdf', 'reports', ['pdf'], 25);
+                    $video_file = handleVideoUpload('video_file', $maxUploadBytes);
 
                     if ($id) {
                         // Keep current files if none uploaded
-                        $curStmt = $pdo->prepare("SELECT thumbnail, report_pdf FROM projects WHERE id = ?");
+                        $curStmt = $pdo->prepare("SELECT thumbnail, hero_image, report_pdf, video_file FROM projects WHERE id = ?");
                         $curStmt->execute([$id]);
                         $cur = $curStmt->fetch();
 
+                        if ($hero_image && !empty($cur['hero_image'])) {
+                            $oldHero = __DIR__ . '/../uploads/banners/' . basename($cur['hero_image']);
+                            if (is_file($oldHero)) @unlink($oldHero);
+                        }
+                        if ($video_file && !empty($cur['video_file'])) {
+                            $oldVid = __DIR__ . '/../uploads/videos/' . basename($cur['video_file']);
+                            if (is_file($oldVid)) @unlink($oldVid);
+                        }
+
                         $thumbnail  = $thumbnail  ?? ($cur['thumbnail'] ?? null);
+                        $hero_image = $hero_image ?? ($cur['hero_image'] ?? null);
                         $report_pdf = $report_pdf ?? ($cur['report_pdf'] ?? null);
+                        $video_file = $video_file ?? ($cur['video_file'] ?? null);
 
                         $stmt = $pdo->prepare("
                             UPDATE projects SET
                                 title = ?, short_tagline = ?, description = ?, overview = ?, problem_statement = ?,
-                                objectives = ?, implementation_details = ?, technologies = ?, thumbnail = ?,
-                                video_url = ?, report_pdf = ?, github_url = ?, demo_url = ?, category = ?,
+                                objectives = ?, implementation_details = ?, technologies = ?, thumbnail = ?, hero_image = ?,
+                                video_url = ?, video_file = ?, report_pdf = ?, github_url = ?, demo_url = ?, category = ?,
                                 is_featured = ?, is_restricted = ?, display_order = ?
                             WHERE id = ?
                         ");
                         $stmt->execute([
                             $title, $short_tagline, $description, $overview, $problem,
-                            $objectives, $implementation, $technologies, $thumbnail,
-                            $video_url, $report_pdf, $github_url, $demo_url, $category,
+                            $objectives, $implementation, $technologies, $thumbnail, $hero_image,
+                            $video_url, $video_file, $report_pdf, $github_url, $demo_url, $category,
                             $is_featured, $is_restricted, $display_order, $id
                         ]);
                         $accessText = $is_restricted ? 'Restricted' : 'Public';
@@ -122,12 +200,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         $stmt = $pdo->prepare("
                             INSERT INTO projects
                             (title, short_tagline, description, overview, problem_statement, objectives, implementation_details,
-                             technologies, thumbnail, video_url, report_pdf, github_url, demo_url, category, is_featured, is_restricted, display_order)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                             technologies, thumbnail, hero_image, video_url, video_file, report_pdf, github_url, demo_url, category, is_featured, is_restricted, display_order)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         ");
                         $stmt->execute([
                             $title, $short_tagline, $description, $overview, $problem, $objectives, $implementation,
-                            $technologies, $thumbnail, $video_url, $report_pdf, $github_url, $demo_url, $category,
+                            $technologies, $thumbnail, $hero_image, $video_url, $video_file, $report_pdf, $github_url, $demo_url, $category,
                             $is_featured, $is_restricted, $display_order
                         ]);
                         $id = (int)$pdo->lastInsertId();
@@ -164,6 +242,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $delId = (int)($_POST['id'] ?? 0);
             if ($delId > 0) {
                 try {
+                    $vStmt = $pdo->prepare("SELECT video_file FROM projects WHERE id = ?");
+                    $vStmt->execute([$delId]);
+                    $vFile = $vStmt->fetchColumn();
+                    if ($vFile) {
+                        $vPath = __DIR__ . '/../uploads/videos/' . basename($vFile);
+                        if (is_file($vPath)) @unlink($vPath);
+                    }
+                    $hStmt = $pdo->prepare("SELECT hero_image FROM projects WHERE id = ?");
+                    $hStmt->execute([$delId]);
+                    $hFile = $hStmt->fetchColumn();
+                    if ($hFile) {
+                        $hPath = __DIR__ . '/../uploads/banners/' . basename($hFile);
+                        if (is_file($hPath)) @unlink($hPath);
+                    }
                     $pdo->prepare("DELETE FROM projects WHERE id = ?")->execute([$delId]);
                     $actionMsg = 'Project deleted.';
                 } catch (Exception $e) {
@@ -172,7 +264,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
-        // 4. DELETE SCREENSHOT (Handled safely outside main form)
+        // 4. DELETE UPLOADED VIDEO (Handled safely outside main form)
+        elseif ($action === 'delete_video') {
+            $vProjId = (int)($_POST['project_id'] ?? 0);
+            if ($vProjId > 0) {
+                $vStmt = $pdo->prepare("SELECT video_file FROM projects WHERE id = ?");
+                $vStmt->execute([$vProjId]);
+                $vFile = $vStmt->fetchColumn();
+                if ($vFile) {
+                    $vPath = __DIR__ . '/../uploads/videos/' . basename($vFile);
+                    if (is_file($vPath)) @unlink($vPath);
+                }
+                $pdo->prepare("UPDATE projects SET video_file = NULL WHERE id = ?")->execute([$vProjId]);
+                $actionMsg = 'Uploaded demonstration video deleted.';
+                $_GET['edit'] = $vProjId;
+            }
+        }
+
+        // 4B. DELETE DETAIL HERO IMAGE (Handled safely outside main form)
+        elseif ($action === 'delete_hero_image') {
+            $hProjId = (int)($_POST['project_id'] ?? 0);
+            if ($hProjId > 0) {
+                $hStmt = $pdo->prepare("SELECT hero_image FROM projects WHERE id = ?");
+                $hStmt->execute([$hProjId]);
+                $hFile = $hStmt->fetchColumn();
+                if ($hFile) {
+                    $hPath = __DIR__ . '/../uploads/banners/' . basename($hFile);
+                    if (is_file($hPath)) @unlink($hPath);
+                }
+                $pdo->prepare("UPDATE projects SET hero_image = NULL WHERE id = ?")->execute([$hProjId]);
+                $actionMsg = 'Detail banner image removed.';
+                $_GET['edit'] = $hProjId;
+            }
+        }
+
+        // 5. DELETE SCREENSHOT (Handled safely outside main form)
         elseif ($action === 'delete_screenshot') {
             $ssId = (int)($_POST['ss_id'] ?? 0);
             if ($ssId > 0) {
@@ -236,7 +362,7 @@ if (isset($_GET['edit'])) {
         <header class="topbar">
             <h1 class="topbar-title">
                 <i class="fas fa-layer-group" style="color:var(--accent);"></i>
-                Projects Management
+                Projects
             </h1>
             <a href="projects.php#editor" class="btn btn-primary btn-sm">+ Add Project</a>
         </header>
@@ -318,9 +444,15 @@ if (isset($_GET['edit'])) {
                                        value="<?= e($editProject['github_url'] ?? '') ?>" placeholder="https://github.com/...">
                             </div>
                             <div class="form-group">
-                                <label class="form-label">Live Demo URL</label>
-                                <input type="text" name="demo_url" class="form-control"
-                                       value="<?= e($editProject['demo_url'] ?? '') ?>" placeholder="https://...">
+                                <label class="form-label">Project URL (Localhost or Public URL)</label>
+                                <div style="display:flex;gap:0.5rem;">
+                                    <input type="text" id="demoUrlInput" name="demo_url" class="form-control"
+                                           value="<?= e($editProject['demo_url'] ?? '') ?>" placeholder="http://localhost/your-project/ or https://your-app.onrender.com">
+                                    <button type="button" class="btn btn-secondary btn-sm" onclick="copyDemoUrl()" title="Copy URL">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                                <p class="form-hint">Paste localhost URL (e.g. http://localhost/librahub/ or http://127.0.0.1:5000) or public HTTPS link.</p>
                             </div>
                         </div>
                     </div>
@@ -349,29 +481,76 @@ if (isset($_GET['edit'])) {
                     <div class="form-pane" id="tab-media">
                         <div class="form-row">
                             <div class="form-group">
-                                <label class="form-label">Project Thumbnail (Card &amp; Header Banner)</label>
+                                <label class="form-label">Card Thumbnail</label>
                                 <input type="file" name="thumbnail" class="form-control" accept="image/*,.svg">
+                                <p class="form-hint">Shown on homepage project card</p>
                                 <?php if (!empty($editProject['thumbnail'])): ?>
                                     <img src="../uploads/thumbnails/<?= e($editProject['thumbnail']) ?>" class="thumb-preview-box" alt="Thumbnail">
                                 <?php endif; ?>
                             </div>
 
                             <div class="form-group">
-                                <label class="form-label">Project Report (PDF Document)</label>
-                                <input type="file" name="report_pdf" class="form-control" accept=".pdf">
-                                <?php if (!empty($editProject['report_pdf'])): ?>
-                                    <small style="color:var(--accent);display:block;margin-top:0.4rem;">
-                                        <i class="fas fa-file-pdf"></i> Current: <?= e($editProject['report_pdf']) ?>
-                                    </small>
+                                <label class="form-label">Detail Page Image (Environment / Original)</label>
+                                <input type="file" name="hero_image" class="form-control" accept="image/*,.svg">
+                                <p class="form-hint">Shown inside the project details page</p>
+                                <?php if (!empty($editProject['hero_image'])): ?>
+                                    <div style="display:flex;align-items:flex-end;gap:0.75rem;margin-top:0.5rem;">
+                                        <img src="../uploads/banners/<?= e($editProject['hero_image']) ?>" class="thumb-preview-box" style="margin-top:0;" alt="Detail Banner">
+                                        <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteHeroImage(<?= (int)$editProject['id'] ?>)">
+                                            <i class="fas fa-trash"></i> Remove
+                                        </button>
+                                    </div>
                                 <?php endif; ?>
                             </div>
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Demonstration Video URL (YouTube or Direct Embed)</label>
-                            <input type="text" name="video_url" class="form-control"
-                                   value="<?= e($editProject['video_url'] ?? '') ?>" placeholder="https://youtube.com/watch?v=...">
+                            <label class="form-label">Project Report (PDF)</label>
+                            <input type="file" name="report_pdf" class="form-control" accept=".pdf">
+                            <?php if (!empty($editProject['report_pdf'])): ?>
+                                <small style="color:var(--accent);display:block;margin-top:0.4rem;">
+                                    <i class="fas fa-file-pdf"></i> <?= e($editProject['report_pdf']) ?>
+                                </small>
+                            <?php endif; ?>
                         </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">YouTube / Video Embed URL (Optional)</label>
+                                <input type="text" name="video_url" class="form-control"
+                                       value="<?= e($editProject['video_url'] ?? '') ?>" placeholder="https://youtube.com/watch?v=...">
+                                <p class="form-hint">For video playback only. Put your website link in Core Information &rarr; Project URL.</p>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Demo Video (MP4)</label>
+                                <input type="file" name="video_file" class="form-control" accept="video/mp4,.mp4">
+                                <p class="form-hint">MP4 only · Max <?= $maxVideoMB ?>MB</p>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($editProject['video_file'])): ?>
+                            <?php
+                            $vidPath = __DIR__ . '/../uploads/videos/' . basename($editProject['video_file']);
+                            $vidSizeMB = is_file($vidPath) ? number_format(filesize($vidPath) / (1024 * 1024), 2) . ' MB' : 'Unknown size';
+                            ?>
+                            <div style="padding:1rem 1.25rem;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:10px;margin-bottom:1.25rem;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+                                    <div style="display:flex;align-items:center;gap:0.6rem;">
+                                        <i class="fas fa-video" style="color:var(--accent);"></i>
+                                        <span style="font-size:0.88rem;color:#fff;font-weight:600;"><?= e($editProject['video_file']) ?></span>
+                                        <span style="font-size:0.78rem;color:var(--text-muted);">(<?= $vidSizeMB ?>)</span>
+                                    </div>
+                                    <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteVideo(<?= (int)$editProject['id'] ?>)">
+                                        <i class="fas fa-trash"></i> Delete Video
+                                    </button>
+                                </div>
+                                <video controls preload="metadata" style="width:100%;max-width:460px;max-height:260px;border-radius:8px;background:#000;border:1px solid var(--border-color);display:block;">
+                                    <source src="../stream_video.php?project_id=<?= (int)$editProject['id'] ?>" type="video/mp4">
+                                    Your browser does not support HTML5 video playback.
+                                </video>
+                            </div>
+                        <?php endif; ?>
 
                         <div class="form-group">
                             <label class="form-label">Upload Additional Screenshots (Select Multiple)</label>
@@ -402,33 +581,30 @@ if (isset($_GET['edit'])) {
                                    value="<?= (int)($editProject['display_order'] ?? 0) ?>">
                         </div>
 
-                        <!-- Explicit Radio Selector for Access Level: always sends exact 0 or 1 -->
+                        <!-- Explicit Radio Selector for Access Level -->
                         <div class="form-group" style="margin-top:1.5rem;">
-                            <label class="form-label" style="font-size:0.9rem;font-weight:700;color:#fff;">Project Access Permission</label>
-                            <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:0.75rem;">
-                                Choose whether visitors can freely inspect project materials or must request authorization.
-                            </p>
-                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;">
-                                <label style="display:flex;align-items:flex-start;gap:0.85rem;padding:1.25rem;background:var(--bg-dark);border:2px solid <?= empty($editProject['is_restricted']) ? 'var(--success)' : 'var(--border-subtle)' ?>;border-radius:10px;cursor:pointer;">
+                            <label class="form-label" style="font-size:0.9rem;font-weight:700;color:#fff;">Access Level</label>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-top:0.5rem;">
+                                <label style="display:flex;align-items:flex-start;gap:0.85rem;padding:1.1rem 1.25rem;background:var(--bg-dark);border:2px solid <?= empty($editProject['is_restricted']) ? 'var(--success)' : 'var(--border-subtle)' ?>;border-radius:10px;cursor:pointer;">
                                     <input type="radio" name="is_restricted" value="0" <?= empty($editProject['is_restricted']) ? 'checked' : '' ?> style="margin-top:4px;">
                                     <div>
-                                        <div style="font-weight:700;font-size:1rem;color:var(--success);display:flex;align-items:center;gap:0.4rem;">
-                                            <i class="fas fa-globe"></i> Public Access
+                                        <div style="font-weight:700;font-size:0.95rem;color:var(--success);display:flex;align-items:center;gap:0.4rem;">
+                                            <i class="fas fa-globe"></i> Public
                                         </div>
-                                        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.3rem;line-height:1.45;">
-                                            Documentation, reports, demo video, and code links are immediately accessible to anyone.
+                                        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">
+                                            Open access to all project materials.
                                         </div>
                                     </div>
                                 </label>
 
-                                <label style="display:flex;align-items:flex-start;gap:0.85rem;padding:1.25rem;background:var(--bg-dark);border:2px solid <?= !empty($editProject['is_restricted']) ? 'var(--danger)' : 'var(--border-subtle)' ?>;border-radius:10px;cursor:pointer;">
+                                <label style="display:flex;align-items:flex-start;gap:0.85rem;padding:1.1rem 1.25rem;background:var(--bg-dark);border:2px solid <?= !empty($editProject['is_restricted']) ? 'var(--danger)' : 'var(--border-subtle)' ?>;border-radius:10px;cursor:pointer;">
                                     <input type="radio" name="is_restricted" value="1" <?= !empty($editProject['is_restricted']) ? 'checked' : '' ?> style="margin-top:4px;">
                                     <div>
-                                        <div style="font-weight:700;font-size:1rem;color:var(--danger);display:flex;align-items:center;gap:0.4rem;">
-                                            <i class="fas fa-lock"></i> Restricted Access
+                                        <div style="font-weight:700;font-size:0.95rem;color:var(--danger);display:flex;align-items:center;gap:0.4rem;">
+                                            <i class="fas fa-lock"></i> Restricted
                                         </div>
-                                        <div style="font-size:0.82rem;color:var(--text-muted);margin-top:0.3rem;line-height:1.45;">
-                                            Materials are protected. Visitors must submit an access request and be approved by you.
+                                        <div style="font-size:0.8rem;color:var(--text-muted);margin-top:0.25rem;">
+                                            Requires approval to view materials.
                                         </div>
                                     </div>
                                 </label>
@@ -436,14 +612,12 @@ if (isset($_GET['edit'])) {
                         </div>
 
                         <!-- Featured Showcase -->
-                        <div class="form-group" style="margin-top:1.5rem;">
-                            <label class="form-label" style="font-size:0.9rem;font-weight:700;color:#fff;">Homepage Visibility</label>
-                            <label style="display:flex;align-items:flex-start;gap:0.75rem;padding:1rem;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:8px;cursor:pointer;max-width:500px;">
+                        <div class="form-group" style="margin-top:1.25rem;">
+                            <label style="display:flex;align-items:center;gap:0.75rem;padding:0.9rem 1rem;background:var(--bg-dark);border:1px solid var(--border-subtle);border-radius:8px;cursor:pointer;max-width:420px;">
                                 <input type="checkbox" name="is_featured" value="1"
-                                       <?= (!isset($editProject) || !empty($editProject['is_featured'])) ? 'checked' : '' ?> style="margin-top:4px;">
+                                       <?= (!isset($editProject) || !empty($editProject['is_featured'])) ? 'checked' : '' ?>>
                                 <div>
-                                    <div style="font-weight:600;font-size:0.95rem;color:#fff;">Featured Showcase</div>
-                                    <div style="font-size:0.8rem;color:var(--text-muted);">Displays prominently on the portfolio homepage project grid.</div>
+                                    <div style="font-weight:600;font-size:0.92rem;color:#fff;">Featured on Homepage</div>
                                 </div>
                             </label>
                         </div>
@@ -469,11 +643,24 @@ if (isset($_GET['edit'])) {
                 <input type="hidden" name="ss_id" id="standaloneSsId" value="0">
             </form>
 
+            <!-- Standalone Delete Video Form (Outside the main form) -->
+            <form id="standaloneDeleteVideoForm" method="POST" action="projects.php#editor" style="display:none;">
+                <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+                <input type="hidden" name="action" value="delete_video">
+                <input type="hidden" name="project_id" id="standaloneVidProjId" value="0">
+            </form>
+
+            <!-- Standalone Delete Detail Hero Image Form -->
+            <form id="standaloneDeleteHeroForm" method="POST" action="projects.php#editor" style="display:none;">
+                <input type="hidden" name="csrf_token" value="<?= getCsrfToken() ?>">
+                <input type="hidden" name="action" value="delete_hero_image">
+                <input type="hidden" name="project_id" id="standaloneHeroProjId" value="0">
+            </form>
+
             <!-- Existing Projects List -->
             <div class="panel">
                 <div class="panel-header">
-                    <h2 class="panel-title">All Projects (<?= count($projects) ?>)</h2>
-                    <span style="font-size:0.82rem;color:var(--text-muted);">Tip: Click on the Access badge to toggle Public / Restricted immediately</span>
+                    <h2 class="panel-title">Projects (<?= count($projects) ?>)</h2>
                 </div>
                 <div class="data-table-wrap">
                     <table class="data-table">
@@ -482,7 +669,7 @@ if (isset($_GET['edit'])) {
                                 <th>Preview</th>
                                 <th>Title</th>
                                 <th>Category</th>
-                                <th>Access (Click to Toggle)</th>
+                                <th>Access</th>
                                 <th>Featured</th>
                                 <th style="text-align:right;">Actions</th>
                             </tr>
@@ -567,6 +754,28 @@ if (isset($_GET['edit'])) {
             document.getElementById('standaloneSsId').value = id;
             document.getElementById('standaloneDeleteScreenshotForm').submit();
         }
+    }
+
+    // Delete uploaded video without form nesting
+    function confirmDeleteVideo(projectId) {
+        if (confirm('Permanently delete the uploaded demonstration video?')) {
+            document.getElementById('standaloneVidProjId').value = projectId;
+            document.getElementById('standaloneDeleteVideoForm').submit();
+        }
+    }
+
+    // Delete detail page banner image without form nesting
+    function confirmDeleteHeroImage(projectId) {
+        if (confirm('Remove the detail page image?')) {
+            document.getElementById('standaloneHeroProjId').value = projectId;
+            document.getElementById('standaloneDeleteHeroForm').submit();
+        }
+    }
+    // Copy Project URL
+    function copyDemoUrl() {
+        const el = document.getElementById('demoUrlInput');
+        if (!el || !el.value.trim()) return;
+        navigator.clipboard?.writeText(el.value.trim());
     }
     </script>
 </body>

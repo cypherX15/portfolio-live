@@ -87,7 +87,7 @@ if (isset($_GET['edit'])) {
         <header class="topbar">
             <h1 class="topbar-title">
                 <i class="fas fa-graduation-cap" style="color:var(--accent);"></i>
-                Education Management
+                Education
             </h1>
             <a href="education.php#editor" class="btn btn-primary btn-sm">+ Add Education</a>
         </header>

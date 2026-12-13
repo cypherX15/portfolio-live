@@ -68,11 +68,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$pageTitle = 'Request Access · ' . $project['title'];
+$pageTitle  = 'Request Access · ' . $project['title'];
+$hideNavbar = true;
 require_once __DIR__ . '/includes/header.php';
 ?>
 
-<div style="max-width:580px;margin:5rem auto 4rem;padding:0 1.5rem;position:relative;z-index:1;">
+<div style="max-width:580px;margin:2.5rem auto 4rem;padding:0 1.5rem;position:relative;z-index:1;">
     <div style="margin-bottom:1.5rem;">
         <a href="project.php?id=<?= $project['id'] ?>" class="btn btn-ghost btn-sm">
             <i class="fas fa-arrow-left"></i> Back to Project

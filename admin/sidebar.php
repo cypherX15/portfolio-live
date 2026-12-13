@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin Sidebar Navigation Component
+ * Admin Sidebar Navigation Component (Clean, Uncongested)
  */
 $currentPage = basename($_SERVER['PHP_SELF']);
 
@@ -15,28 +15,25 @@ try {
     $pendingCommentsCount = 0;
     $unreadMsgCount       = 0;
 }
+
+$totalInteractionsPending = $pendingAccessCount + $pendingCommentsCount + $unreadMsgCount;
+$isInteractionsPage       = in_array($currentPage, ['access_requests.php', 'comments.php', 'messages.php'], true);
 ?>
 <aside class="sidebar">
     <div class="sidebar-brand">
         <span class="brand-dot"></span>
-        <span>Anila S &bull; Control</span>
+        <span>Admin Panel</span>
     </div>
 
     <ul class="sidebar-menu">
-
-        <!-- Dashboard -->
         <li>
             <a href="index.php" class="sidebar-link <?= $currentPage === 'index.php' ? 'active' : '' ?>">
                 <i class="fas fa-chart-pie" style="width:20px;"></i> Dashboard
             </a>
         </li>
-
-        <!-- ── CONTENT MANAGEMENT ── -->
-        <li class="sidebar-section-label">Content</li>
-
         <li>
             <a href="profile.php" class="sidebar-link <?= $currentPage === 'profile.php' ? 'active' : '' ?>">
-                <i class="fas fa-user-circle" style="width:20px;"></i> Profile &amp; About
+                <i class="fas fa-user" style="width:20px;"></i> Profile
             </a>
         </li>
         <li>
@@ -46,12 +43,12 @@ try {
         </li>
         <li>
             <a href="certifications.php" class="sidebar-link <?= $currentPage === 'certifications.php' ? 'active' : '' ?>">
-                <i class="fas fa-award" style="width:20px;"></i> Certs &amp; Achievements
+                <i class="fas fa-award" style="width:20px;"></i> Achievements
             </a>
         </li>
         <li>
             <a href="skills.php" class="sidebar-link <?= $currentPage === 'skills.php' ? 'active' : '' ?>">
-                <i class="fas fa-code" style="width:20px;"></i> Technical Skills
+                <i class="fas fa-code" style="width:20px;"></i> Skills
             </a>
         </li>
         <li>
@@ -59,35 +56,14 @@ try {
                 <i class="fas fa-layer-group" style="width:20px;"></i> Projects
             </a>
         </li>
-
-        <!-- ── INTERACTIONS ── -->
-        <li class="sidebar-section-label">Interactions</li>
-
         <li>
-            <a href="access_requests.php" class="sidebar-link <?= $currentPage === 'access_requests.php' ? 'active' : '' ?>">
-                <i class="fas fa-shield-alt" style="width:20px;"></i> Access Requests
-                <?php if ($pendingAccessCount > 0): ?>
-                    <span class="sidebar-badge badge-warning"><?= $pendingAccessCount ?></span>
+            <a href="access_requests.php" class="sidebar-link <?= $isInteractionsPage ? 'active' : '' ?>">
+                <i class="fas fa-inbox" style="width:20px;"></i> Interactions
+                <?php if ($totalInteractionsPending > 0): ?>
+                    <span class="sidebar-badge badge-warning"><?= $totalInteractionsPending ?></span>
                 <?php endif; ?>
             </a>
         </li>
-        <li>
-            <a href="comments.php" class="sidebar-link <?= $currentPage === 'comments.php' ? 'active' : '' ?>">
-                <i class="fas fa-comments" style="width:20px;"></i> Project Comments
-                <?php if ($pendingCommentsCount > 0): ?>
-                    <span class="sidebar-badge badge-cyan"><?= $pendingCommentsCount ?></span>
-                <?php endif; ?>
-            </a>
-        </li>
-        <li>
-            <a href="messages.php" class="sidebar-link <?= $currentPage === 'messages.php' ? 'active' : '' ?>">
-                <i class="fas fa-envelope" style="width:20px;"></i> Contact Messages
-                <?php if ($unreadMsgCount > 0): ?>
-                    <span class="sidebar-badge badge-success"><?= $unreadMsgCount ?></span>
-                <?php endif; ?>
-            </a>
-        </li>
-
     </ul>
 
     <div class="sidebar-footer">
